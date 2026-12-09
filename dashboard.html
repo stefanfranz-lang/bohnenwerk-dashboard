@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vertriebs-Dashboard – BohnenWerk GmbH</title>
+  <style>
+    /* ==========================================================================
+       Basis-Variablen & Reset (Kein externes CSS, System-Typografie, Weißer Grund)
+       ========================================================================== */
+    :root {
+      --bg-page: #ffffff;
+      --bg-card: #ffffff;
+      --bg-subtle: #faf8f6;
+      --bg-track: #f1ede9;
+      --text-primary: #1f1a17;
+      --text-secondary: #5c534e;
+      --text-muted: #7a706a;
+      --accent-primary: #4e342e;      /* Espresso-Braun */
+      --accent-secondary: #795548;    /* Röstbraun */
+      --accent-warm: #a1887f;         /* Crema-Akzent */
+      --accent-success: #2e7d32;      /* Gewonnen */
+      --accent-danger: #c62828;       /* Verloren / Fehler */
+      --border-color: #e6e0da;
+      --shadow-sm: 0 1px 3px rgba(31, 26, 23, 0.06), 0 1px 2px rgba(31, 26, 23, 0.04);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background-color: var(--bg-page);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       Layout-Container (Mobile-First, volle Breite auf dem Telefon)
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding: 32px 24px 56px;
+      }
+    }
+
+    /* ==========================================================================
+       Kopfzeile
+       ========================================================================== */
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    @media (min-width: 640px) {
+      .header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background-color: var(--accent-primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    @media (min-width: 640px) {
+      .header-title {
+        font-size: 1.6rem;
+      }
+    }
+
+    .header-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      min-height: 44px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--accent-primary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      align-self: flex-start;
+    }
+
+    @media (min-width: 640px) {
+      .refresh-btn {
+        align-self: center;
+      }
+    }
+
+    .refresh-btn:hover {
+      background-color: #f3ede8;
+      border-color: #d6cbc2;
+    }
+
+    .refresh-btn:active {
+      transform: translateY(1px);
+    }
+
+    .refresh-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .spin {
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ==========================================================================
+       Fehlermeldung & Ladezustand
+       ========================================================================== */
+    .alert-box {
+      display: none;
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      border-left: 4px solid var(--accent-danger);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      margin-bottom: 24px;
+      color: #7f1d1d;
+    }
+
+    .alert-box.visible {
+      display: block;
+    }
+
+    .alert-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alert-text {
+      font-size: 0.925rem;
+      line-height: 1.5;
+    }
+
+    .alert-hint {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #991b1b;
+    }
+
+    .loading-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    /* ==========================================================================
+       KPI-Kacheln (3er-Grid auf Desktop/Tablet, 1-spaltig auf Telefon)
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    @media (min-width: 680px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-value {
+        font-size: 2.25rem;
+      }
+    }
+
+    .kpi-card.highlight .kpi-value {
+      color: var(--accent-primary);
+    }
+
+    .kpi-meta {
+      margin-top: 10px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Balken-Bereich & "Stand der Daten"
+       ========================================================================== */
+    .section-header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .section-header {
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+    }
+
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .data-timestamp {
+      font-size: 0.925rem;
+      font-weight: 600;
+      color: var(--accent-primary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      display: inline-block;
+      align-self: flex-start;
+    }
+
+    @media (min-width: 640px) {
+      .data-timestamp {
+        align-self: auto;
+      }
+    }
+
+    .bars-panel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    @media (min-width: 640px) {
+      .bars-panel {
+        padding: 24px;
+      }
+    }
+
+    .bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 12px;
+    }
+
+    .bar-status {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--accent-primary);
+      flex-shrink: 0;
+    }
+
+    .bar-metrics {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 0.925rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-count {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .metric-sum {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 14px;
+      background-color: var(--bg-track);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent-primary);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Status-spezifische Farbabstufungen für schnelle visuelle Orientierung */
+    .tone-neu .bar-fill, .tone-neu .status-dot { background-color: #8d6e63; }
+    .tone-kontaktiert .bar-fill, .tone-kontaktiert .status-dot { background-color: #6d4c41; }
+    .tone-angebot .bar-fill, .tone-angebot .status-dot { background-color: #3e2723; }
+    .tone-gewonnen .bar-fill, .tone-gewonnen .status-dot { background-color: #2e7d32; }
+    .tone-verloren .bar-fill, .tone-verloren .status-dot { background-color: #9e9e9e; }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 24px 12px;
+      font-size: 0.95rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- Kopfzeile -->
+    <header class="header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <!-- Inline-SVG Kaffeebohnen-/Balken-Icon -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+            <line x1="6" y1="1" x2="6" y2="4"/>
+            <line x1="10" y1="1" x2="10" y2="4"/>
+            <line x1="14" y1="1" x2="14" y2="4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="header-title">Vertriebs-Dashboard</h1>
+          <p class="header-subtitle">BohnenWerk GmbH · Pipeline-Übersicht</p>
+        </div>
+      </div>
+
+      <button type="button" id="refresh-btn" class="refresh-btn" aria-label="Daten neu laden">
+        <svg id="refresh-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"/>
+          <polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        <span>Aktualisieren</span>
+      </button>
+    </header>
+
+    <!-- Fehlermeldung bei Lade- oder Strukturproblemen -->
+    <section id="error-box" class="alert-box" role="alert" aria-live="assertive">
+      <div class="alert-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>Die Vertriebsdaten konnten nicht geladen werden</span>
+      </div>
+      <p id="error-message" class="alert-text">
+        Die Datei <code>daten.json</code> im selben Verzeichnis ist nicht erreichbar oder fehlerhaft.
+      </p>
+      <p id="error-hint" class="alert-hint"></p>
+    </section>
+
+    <!-- Ladehinweis -->
+    <div id="loading-state" class="loading-state" aria-live="polite">
+      Lade aktuelle Vertriebsdaten …
+    </div>
+
+    <!-- Hauptinhalt (wird sichtbar, sobald daten.json erfolgreich geladen wurde) -->
+    <div id="dashboard-content" class="hidden">
+      <!-- Drei KPI-Kacheln -->
+      <section class="kpi-grid" aria-label="Wichtigste Vertriebskennzahlen">
+        <article class="kpi-card">
+          <div>
+            <h2 class="kpi-label">Leads offen</h2>
+            <div id="kpi-leads-offen" class="kpi-value">–</div>
+          </div>
+          <p class="kpi-meta">Status: Neu, Kontaktiert &amp; Angebot</p>
+        </article>
+
+        <article class="kpi-card highlight">
+          <div>
+            <h2 class="kpi-label">Wert offen</h2>
+            <div id="kpi-wert-offen" class="kpi-value">–</div>
+          </div>
+          <p class="kpi-meta">Gesamtwert offener Chancen</p>
+        </article>
+
+        <article class="kpi-card">
+          <div>
+            <h2 class="kpi-label">Angebote</h2>
+            <div id="kpi-angebote" class="kpi-value">–</div>
+          </div>
+          <p class="kpi-meta">Aktive Leads im Status Angebot</p>
+        </article>
+      </section>
+
+      <!-- Stand der Daten direkt über den Balken -->
+      <section aria-label="Aufschlüsselung nach Status">
+        <div class="section-header">
+          <h2 class="section-title">Pipeline nach Status</h2>
+          <div class="data-timestamp">
+            Stand der Daten: <span id="stand-wert">–</span>
+          </div>
+        </div>
+
+        <div class="bars-panel">
+          <div id="bars-list" class="bars-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Deutsche Zahlen- und Währungsformatierer (Euro ohne Nachkommastellen)
+      const intFormatter = new Intl.NumberFormat("de-DE", {
+        maximumFractionDigits: 0
+      });
+
+      const euroFormatter = new Intl.NumberFormat("de-DE", {
+        style: "currency",
+        currency: "EUR",
+        maximumFractionDigits: 0
+      });
+
+      // DOM-Elemente referenzieren
+      const elLoading = document.getElementById("loading-state");
+      const elContent = document.getElementById("dashboard-content");
+      const elErrorBox = document.getElementById("error-box");
+      const elErrorMsg = document.getElementById("error-message");
+      const elErrorHint = document.getElementById("error-hint");
+      const elRefreshBtn = document.getElementById("refresh-btn");
+      const elRefreshIcon = document.getElementById("refresh-icon");
+
+      const elLeadsOffen = document.getElementById("kpi-leads-offen");
+      const elWertOffen = document.getElementById("kpi-wert-offen");
+      const elAngebote = document.getElementById("kpi-angebote");
+      const elStandWert = document.getElementById("stand-wert");
+      const elBarsList = document.getElementById("bars-list");
+
+      /**
+       * Normalisiert einen Status-Text für verlässliche Vergleiche.
+       */
+      function normalizeStatus(value) {
+        return String(value ?? "").trim().toLowerCase();
+      }
+
+      /**
+       * Wandelt Werte sicher in endliche Zahlen um.
+       */
+      function toSafeNumber(value) {
+        const num = Number(value);
+        return Number.isFinite(num) ? num : 0;
+      }
+
+      /**
+       * Ordnet bekannten Status-Bezeichnungen eine dezente Farbklasse zu.
+       */
+      function getStatusToneClass(normalizedStatus) {
+        if (normalizedStatus === "neu") return "tone-neu";
+        if (normalizedStatus === "kontaktiert") return "tone-kontaktiert";
+        if (normalizedStatus === "angebot") return "tone-angebot";
+        if (normalizedStatus === "gewonnen") return "tone-gewonnen";
+        if (normalizedStatus === "verloren") return "tone-verloren";
+        return "";
+      }
+
+      /**
+       * Zeigt eine verständliche Fehlermeldung an und blendet das Dashboard aus.
+       */
+      function showError(message, showFileProtocolHint) {
+        elLoading.classList.add("hidden");
+        elContent.classList.add("hidden");
+        elErrorMsg.textContent = message;
+
+        if (showFileProtocolHint || window.location.protocol === "file:") {
+          elErrorHint.textContent =
+            "Hinweis: Diese Seite wurde lokal über file:// geöffnet. Moderne Browser blockieren dabei aus Sicherheitsgründen den Zugriff auf daten.json. Bitte öffnen Sie das Dashboard über einen Webserver (z. B. Intranet, SharePoint/Webspace oder einen lokalen HTTP-Server).";
+        } else {
+          elErrorHint.textContent =
+            "Bitte prüfen Sie, ob die Datei „daten.json“ im selben Ordner wie „dashboard.html“ liegt und gültiges JSON enthält.";
+        }
+
+        elErrorBox.classList.add("visible");
+      }
+
+      /**
+       * Berechnet Kennzahlen und rendert Kacheln sowie Balken.
+       */
+      function renderDashboard(data) {
+        if (!data || typeof data !== "object" || !Array.isArray(data.status)) {
+          throw new Error("Die Datei daten.json hat nicht das erwartete Format (Feld „stand“ und Liste „status“).");
+        }
+
+        const standText = data.stand !== undefined && data.stand !== null && String(data.stand).trim() !== ""
+          ? String(data.stand).trim()
+          : "Keine Angabe";
+
+        const offeneStatus = new Set(["neu", "kontaktiert", "angebot"]);
+
+        let leadsOffen = 0;
+        let wertOffen = 0;
+        let angeboteCount = 0;
+
+        // Einträge aufbereiten
+        const entries = data.status.map(function (item) {
+          const rawStatus = item && item.Status !== undefined ? String(item.Status).trim() : "Unbekannt";
+          const norm = normalizeStatus(rawStatus);
+          const count = toSafeNumber(item && item.count_Name);
+          const sum = toSafeNumber(item && item.sum_Wert);
+
+          if (offeneStatus.has(norm)) {
+            leadsOffen += count;
+            wertOffen += sum;
+          }
+          if (norm === "angebot") {
+            angeboteCount += count;
+          }
+
+          return {
+            status: rawStatus,
+            norm: norm,
+            count: count,
+            sum: sum
+          };
+        });
+
+        // KPI-Kacheln aktualisieren
+        elLeadsOffen.textContent = intFormatter.format(leadsOffen);
+        elWertOffen.textContent = euroFormatter.format(wertOffen);
+        elAngebote.textContent = intFormatter.format(angeboteCount);
+
+        // Stand der Daten setzen
+        elStandWert.textContent = standText;
+
+        // Balken rendern
+        elBarsList.innerHTML = "";
+
+        if (entries.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty-state";
+          empty.textContent = "Keine Status-Einträge in daten.json vorhanden.";
+          elBarsList.appendChild(empty);
+        } else {
+          // Referenzwert für Balkenlänge ermitteln (primär sum_Wert, Fallback auf count_Name)
+          const maxSum = entries.reduce(function (max, e) {
+            return e.sum > max ? e.sum : max;
+          }, 0);
+          const maxCount = entries.reduce(function (max, e) {
+            return e.count > max ? e.count : max;
+          }, 0);
+
+          entries.forEach(function (entry) {
+            let ratio = 0;
+            if (maxSum > 0) {
+              ratio = (entry.sum / maxSum) * 100;
+            } else if (maxCount > 0) {
+              ratio = (entry.count / maxCount) * 100;
+            }
+            // Sichtbare Mindestbreite für positive Werte > 0
+            if (ratio > 0 && ratio < 2) {
+              ratio = 2;
+            }
+
+            const itemEl = document.createElement("div");
+            const toneClass = getStatusToneClass(entry.norm);
+            itemEl.className = "bar-item" + (toneClass ? " " + toneClass : "");
+
+            const headerEl = document.createElement("div");
+            headerEl.className = "bar-header";
+
+            const statusEl = document.createElement("div");
+            statusEl.className = "bar-status";
+
+            const dotEl = document.createElement("span");
+            dotEl.className = "status-dot";
+            dotEl.setAttribute("aria-hidden", "true");
+
+            const nameEl = document.createElement("span");
+            nameEl.textContent = entry.status;
+
+            statusEl.appendChild(dotEl);
+            statusEl.appendChild(nameEl);
+
+            const metricsEl = document.createElement("div");
+            metricsEl.className = "bar-metrics";
+
+            const countEl = document.createElement("span");
+            countEl.className = "metric-count";
+            countEl.textContent = intFormatter.format(entry.count) + " Leads";
+
+            const sumEl = document.createElement("span");
+            sumEl.className = "metric-sum";
+            sumEl.textContent = euroFormatter.format(entry.sum);
+
+            metricsEl.appendChild(countEl);
+            metricsEl.appendChild(sumEl);
+
+            headerEl.appendChild(statusEl);
+            headerEl.appendChild(metricsEl);
+
+            const trackEl = document.createElement("div");
+            trackEl.className = "bar-track";
+            trackEl.setAttribute("role", "progressbar");
+            trackEl.setAttribute("aria-label", entry.status + ": " + euroFormatter.format(entry.sum));
+            trackEl.setAttribute("aria-valuemin", "0");
+            trackEl.setAttribute("aria-valuemax", "100");
+            trackEl.setAttribute("aria-valuenow", String(Math.round(ratio)));
+
+            const fillEl = document.createElement("div");
+            fillEl.className = "bar-fill";
+            trackEl.appendChild(fillEl);
+
+            itemEl.appendChild(headerEl);
+            itemEl.appendChild(trackEl);
+            elBarsList.appendChild(itemEl);
+
+            // Sanfte Animation der Balkenbreite nach dem Einfügen ins DOM
+            requestAnimationFrame(function () {
+              fillEl.style.width = Math.min(100, Math.max(0, ratio)).toFixed(2) + "%";
+            });
+          });
+        }
+
+        // Ansicht umschalten
+        elErrorBox.classList.remove("visible");
+        elLoading.classList.add("hidden");
+        elContent.classList.remove("hidden");
+      }
+
+      /**
+       * Lädt daten.json frisch aus demselben Verzeichnis ohne Zwischenspeicher.
+       */
+      async function loadData() {
+        elRefreshBtn.disabled = true;
+        elRefreshIcon.classList.add("spin");
+
+        try {
+          // Cache-Buster + cache: 'no-store' + No-Cache-Header für garantiert frische Daten
+          const cacheBuster = "_=" + Date.now();
+          const url = "./daten.json?" + cacheBuster;
+
+          const response = await fetch(url, {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              "Cache-Control": "no-cache, no-store, must-revalidate",
+              "Pragma": "no-cache",
+              "Expires": "0"
+            }
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              "Die Datei daten.json konnte nicht abgerufen werden (HTTP-Status " + response.status + ")."
+            );
+          }
+
+          let jsonData;
+          try {
+            jsonData = await response.json();
+          } catch (parseErr) {
+            throw new Error("Die Datei daten.json enthält kein gültiges JSON-Format.");
+          }
+
+          renderDashboard(jsonData);
+        } catch (err) {
+          const isNetworkOrFileError = err instanceof TypeError;
+          const message = isNetworkOrFileError
+            ? "Netzwerk- oder Zugriffsproblem beim Laden von daten.json."
+            : (err && err.message ? err.message : "Unbekannter Fehler beim Laden der Daten.");
+          showError(message, isNetworkOrFileError);
+        } finally {
+          elRefreshBtn.disabled = false;
+          elRefreshIcon.classList.remove("spin");
+        }
+      }
+
+      // Manuelles Neuladen per Button
+      elRefreshBtn.addEventListener("click", loadData);
+
+      // Initiales Laden beim Öffnen der Seite
+      loadData();
+    })();
+  </script>
+</body>
+</html>
