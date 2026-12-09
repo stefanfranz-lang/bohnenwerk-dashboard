@@ -1,0 +1,30 @@
+{
+  "stand": "09.12.2026, 08:00 Uhr",
+  "status": [
+    {
+      "Status": "Neu",
+      "count_Name": 4,
+      "sum_Wert": 700
+    },
+    {
+      "Status": "Kontaktiert",
+      "count_Name": 3,
+      "sum_Wert": 800
+    },
+    {
+      "Status": "Angebot",
+      "count_Name": 2,
+      "sum_Wert": 830
+    },
+    {
+      "Status": "Gewonnen",
+      "count_Name": 5,
+      "sum_Wert": 4100
+    },
+    {
+      "Status": "Verloren",
+      "count_Name": 1,
+      "sum_Wert": 250
+    }
+  ]
+}
