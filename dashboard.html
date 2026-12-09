@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vertriebs-Dashboard · BohnenWerk GmbH</title>
+<style>
+  :root{
+    --text:#1b2430; --dim:#667385; --line:#e3e8ee; --bar:#2f6f5e; --bar-bg:#eef2f0;
+    --kachel:#f6f8fa; --fehler-bg:#fdeeee; --fehler:#a12626;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#fff}
+  body{color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;
+       padding:20px 16px 40px;max-width:960px;margin:0 auto}
+  h1{font-size:1.5rem;line-height:1.2;margin-bottom:4px}
+  .stand{color:var(--dim);font-size:.95rem;margin-bottom:20px}
+  .stand b{color:var(--text)}
+  .kacheln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:28px}
+  .kachel{background:var(--kachel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .kachel .name{font-size:.9rem;color:var(--dim);margin-bottom:6px}
+  .kachel .zahl{font-size:2rem;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  h2{font-size:1.1rem;margin-bottom:10px}
+  .zeile{margin-bottom:14px}
+  .zeile .kopf{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;font-size:.95rem}
+  .zeile .kopf .st{font-weight:700}
+  .zeile .kopf .werte{color:var(--dim);font-variant-numeric:tabular-nums}
+  .spur{height:14px;background:var(--bar-bg);border-radius:7px;overflow:hidden}
+  .fuell{height:100%;background:var(--bar);border-radius:7px;width:0}
+  .meldung{background:var(--fehler-bg);color:var(--fehler);border:1px solid #f0c4c4;border-radius:12px;padding:14px 16px;margin-bottom:20px}
+  .meldung b{display:block;margin-bottom:2px}
+  [hidden]{display:none!important}
+  @media(max-width:640px){
+    .kacheln{grid-template-columns:1fr}
+    .kachel .zahl{font-size:1.9rem}
+  }
+</style>
+</head>
+<body>
+  <h1>Vertriebs-Dashboard · BohnenWerk GmbH</h1>
+  <p class="stand">Stand der Daten: <b id="stand">wird geladen …</b></p>
+
+  <div id="meldung" class="meldung" hidden></div>
+
+  <div id="inhalt" hidden>
+    <div class="kacheln">
+      <div class="kachel"><div class="name">Leads offen</div><div class="zahl" id="k-leads">–</div></div>
+      <div class="kachel"><div class="name">Wert offen</div><div class="zahl" id="k-wert">–</div></div>
+      <div class="kachel"><div class="name">Angebote</div><div class="zahl" id="k-angebote">–</div></div>
+    </div>
+
+    <h2>Nach Status</h2>
+    <div id="balken"></div>
+  </div>
+
+<script>
+(function(){
+  var OFFEN = ["neu","kontaktiert","angebot"];
+  var euro = new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",minimumFractionDigits:0,maximumFractionDigits:0});
+  var zahlFmt = new Intl.NumberFormat("de-DE");
+
+  function el(id){ return document.getElementById(id); }
+  function num(v){ var n = Number(v); return isFinite(n) ? n : 0; }
+  function norm(s){ return String(s == null ? "" : s).trim().toLowerCase(); }
+
+  function fehler(text){
+    el("inhalt").hidden = true;
+    el("stand").textContent = "nicht verfügbar";
+    var m = el("meldung");
+    m.innerHTML = "";
+    var b = document.createElement("b");
+    b.textContent = "Die Zahlen konnten nicht geladen werden.";
+    m.appendChild(b);
+    m.appendChild(document.createTextNode(text));
+    m.hidden = false;
+  }
+
+  function zeigen(daten){
+    var liste = daten && daten.status;
+    if(!Array.isArray(liste)){
+      fehler("In daten.json fehlt die Liste „status“. Bitte die Datei prüfen.");
+      return;
+    }
+
+    var leads = 0, wert = 0, angebote = 0;
+    liste.forEach(function(e){
+      var s = norm(e.Status);
+      if(OFFEN.indexOf(s) !== -1){
+        leads += num(e.count_Name);
+        wert  += num(e.sum_Wert);
+      }
+      if(s === "angebot"){ angebote += num(e.count_Name); }
+    });
+
+    el("stand").textContent = daten.stand ? String(daten.stand) : "unbekannt";
+    el("k-leads").textContent = zahlFmt.format(leads);
+    el("k-wert").textContent = euro.format(wert);
+    el("k-angebote").textContent = zahlFmt.format(angebote);
+
+    var max = 0;
+    liste.forEach(function(e){ max = Math.max(max, num(e.count_Name)); });
+
+    var box = el("balken");
+    box.innerHTML = "";
+    liste.forEach(function(e){
+      var anzahl = num(e.count_Name);
+      var zeile = document.createElement("div"); zeile.className = "zeile";
+      var kopf = document.createElement("div"); kopf.className = "kopf";
+      var st = document.createElement("span"); st.className = "st"; st.textContent = String(e.Status);
+      var w = document.createElement("span"); w.className = "werte";
+      w.textContent = zahlFmt.format(anzahl) + (anzahl === 1 ? " Lead · " : " Leads · ") + euro.format(num(e.sum_Wert));
+      kopf.appendChild(st); kopf.appendChild(w);
+      var spur = document.createElement("div"); spur.className = "spur";
+      var f = document.createElement("div"); f.className = "fuell";
+      f.style.width = (max > 0 ? (anzahl / max * 100) : 0) + "%";
+      spur.appendChild(f);
+      zeile.appendChild(kopf); zeile.appendChild(spur);
+      box.appendChild(zeile);
+    });
+
+    el("meldung").hidden = true;
+    el("inhalt").hidden = false;
+  }
+
+  fetch("daten.json?nocache=" + Date.now(), {cache:"no-store"})
+    .then(function(r){
+      if(!r.ok){ throw new Error("HTTP " + r.status); }
+      return r.json();
+    })
+    .then(zeigen)
+    .catch(function(){
+      fehler(" Prüfen, ob daten.json im selben Ordner wie dashboard.html liegt und gültig ist (zum Beispiel kein fehlendes Komma). Die Seite muss über die Internetadresse geöffnet werden, nicht per Doppelklick auf die Datei.");
+    });
+})();
+</script>
+</body>
+</html>
